@@ -1,0 +1,251 @@
+"use client"
+
+import { useEffect, useRef, type RefObject } from "react"
+import { useLenis } from "lenis/react"
+import type Lenis from "lenis"
+
+/**
+ * Pinned horizontal slider for `#range`.
+ * Vertical scroll progress drives `.sl` sideways. Track height is long so
+ * more vertical scroll is needed for less horizontal travel. Lenis smooths
+ * the vertical axis; we lerp scrollLeft for creamier card motion.
+ */
+export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
+  const paintRef = useRef<() => void>(() => {})
+  const lenisRef = useRef<Lenis | null>(null)
+  const settleRaf = useRef(0)
+
+  const lenis = useLenis(() => {
+    paintRef.current()
+  })
+  lenisRef.current = lenis ?? null
+
+  useEffect(() => {
+    const w = sectionRef.current
+    const t = w?.querySelector<HTMLElement>(".sl")
+    const pn = w?.querySelector<HTMLElement>(".pin")
+    if (!w || !t || !pn) return
+
+    const d = document.documentElement
+    let lw = 0
+    let H = 0
+
+    const setVh = () => {
+      if (window.innerWidth !== lw || !H) {
+        lw = window.innerWidth
+        H = window.innerHeight
+        d.style.setProperty("--vh", H / 100 + "px")
+      }
+    }
+
+    setVh()
+    w.classList.add("js")
+
+    let tm: ReturnType<typeof setTimeout> | undefined
+    let snapTimer: ReturnType<typeof setTimeout> | undefined
+    let touching = false
+    let snapping = false
+    const A = 0.06
+    const B = 0.94
+    const LERP = 0.08
+    let currentX = 0
+    let hasX = false
+    let settling = false
+
+    const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3)
+    const mapProgress = (p: number) => {
+      const clamped = Math.max(0, Math.min(1, p))
+      return clamped * 0.35 + easeOutCubic(clamped) * 0.65
+    }
+
+    const geo = () => {
+      const r = w.getBoundingClientRect()
+      return {
+        r,
+        tot: r.height - H,
+        O: 0,
+        mx: Math.max(0, t.scrollWidth - t.clientWidth),
+        top: r.top + window.pageYOffset,
+      }
+    }
+
+    const prog = (g: ReturnType<typeof geo>) => {
+      const s = g.tot > 0 ? (g.O - g.r.top) / (g.tot + g.O) : 0
+      return Math.max(0, Math.min(1, (s - A) / (B - A)))
+    }
+
+    const pin = (g: ReturnType<typeof geo>) => {
+      const st = pn.style
+      st.left = "0"
+      st.right = "0"
+      st.width = "100%"
+      if (g.r.top > 0) {
+        st.position = "absolute"
+        st.top = "0"
+        st.bottom = "auto"
+      } else if (g.r.bottom <= H) {
+        st.position = "absolute"
+        st.top = "auto"
+        st.bottom = "0"
+      } else {
+        st.position = "fixed"
+        st.top = "0"
+        st.bottom = "0"
+      }
+      if (st.position === "fixed") st.setProperty("height", "auto", "important")
+      else st.removeProperty("height")
+    }
+
+    let lastPH = 0
+    const fit = () => {
+      if (window.innerWidth > 860) {
+        if (lastPH) {
+          lastPH = 0
+          t.style.height = ""
+          for (let j = 0; j < t.children.length; j++)
+            (t.children[j] as HTMLElement).style.height = ""
+        }
+        return
+      }
+      const ph = pn.clientHeight
+      if (Math.abs(ph - lastPH) < 2) return
+      lastPH = ph
+      const cs = getComputedStyle(pn)
+      const pb = parseFloat(cs.paddingBottom) || 0
+      const sh = Math.max(320, ph - t.offsetTop - pb - 14)
+      t.style.height = sh + "px"
+      const ts = getComputedStyle(t)
+      const ch =
+        sh -
+        (parseFloat(ts.paddingTop) || 0) -
+        (parseFloat(ts.paddingBottom) || 0)
+      for (let j = 0; j < t.children.length; j++)
+        (t.children[j] as HTMLElement).style.height = ch + "px"
+    }
+
+    const ensureSettle = () => {
+      if (settling) return
+      settling = true
+      const tick = () => {
+        paint()
+        if (settling) settleRaf.current = requestAnimationFrame(tick)
+      }
+      settleRaf.current = requestAnimationFrame(tick)
+      // Stop settle loop shortly after Lenis stops driving scroll
+      window.setTimeout(() => {
+        settling = false
+      }, 120)
+    }
+
+    const paint = () => {
+      const g = geo()
+      pin(g)
+      fit()
+      const target = mapProgress(prog(g)) * g.mx
+      if (!hasX) {
+        currentX = target
+        hasX = true
+      } else {
+        currentX += (target - currentX) * LERP
+        if (Math.abs(target - currentX) < 0.25) currentX = target
+        else ensureSettle()
+      }
+      t.scrollLeft = currentX
+    }
+
+    paintRef.current = () => {
+      paint()
+      ensureSettle()
+    }
+
+    const snap = () => {
+      if (touching || snapping) return
+      const g = geo()
+      if (g.tot <= 0 || g.mx <= 0) return
+      const s = (g.O - g.r.top) / (g.tot + g.O)
+      if (s <= A * 0.6 || s >= B + 0.02) return
+      const p = prog(g)
+      const cs = t.children
+      const pl = parseFloat(getComputedStyle(t).paddingLeft) || 0
+      const ps: number[] = []
+      let best = 0
+      let bd = 9
+      let i: number
+      for (i = 0; i < cs.length; i++)
+        ps.push(
+          Math.max(
+            0,
+            Math.min(1, ((cs[i] as HTMLElement).offsetLeft - pl) / g.mx),
+          ),
+        )
+      ps[ps.length - 1] = 1
+      for (i = 0; i < ps.length; i++) {
+        const dd = Math.abs(ps[i] - p)
+        if (dd < bd) {
+          bd = dd
+          best = i
+        }
+      }
+      if (bd < 0.02) return
+      snapping = true
+      const top = g.top - g.O + (A + ps[best] * (B - A)) * (g.tot + g.O)
+      const l = lenisRef.current
+      if (l) l.scrollTo(top, { duration: 1.15, force: true })
+      else window.scrollTo({ top, behavior: "smooth" })
+      snapTimer = setTimeout(() => {
+        snapping = false
+      }, 1000)
+    }
+
+    const onScroll = () => {
+      clearTimeout(tm)
+      if (!snapping) tm = setTimeout(snap, 240)
+    }
+    const onTouchStart = () => {
+      touching = true
+    }
+    const onTouchEnd = () => {
+      touching = false
+      clearTimeout(tm)
+      tm = setTimeout(snap, 280)
+    }
+    const onResize = () => {
+      setVh()
+      hasX = false
+      paint()
+    }
+    const onLoad = () => {
+      setVh()
+      hasX = false
+      paint()
+    }
+
+    window.addEventListener("touchstart", onTouchStart, { passive: true })
+    window.addEventListener("touchend", onTouchEnd, { passive: true })
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onResize)
+    window.addEventListener("load", onLoad)
+
+    paint()
+
+    return () => {
+      cancelAnimationFrame(settleRaf.current)
+      settling = false
+      paintRef.current = () => {}
+      window.removeEventListener("touchstart", onTouchStart)
+      window.removeEventListener("touchend", onTouchEnd)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onResize)
+      window.removeEventListener("load", onLoad)
+      clearTimeout(tm)
+      clearTimeout(snapTimer)
+      w.classList.remove("js")
+      pn.removeAttribute("style")
+      t.style.height = ""
+      for (let j = 0; j < t.children.length; j++)
+        (t.children[j] as HTMLElement).style.height = ""
+    }
+  }, [sectionRef])
+}
+
+export default useRangePin
