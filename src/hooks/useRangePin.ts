@@ -13,6 +13,9 @@ import type Lenis from "lenis"
  * Horizontal travel finishes before the section ends (B < 1) so there is
  * breathing room before the next section. Snap is desktop-only and soft —
  * mobile snap fought Lenis and caused exit glitches.
+ *
+ * `--vh` / pin height stay frozen after first measure so mobile URL-bar
+ * show/hide does not resize the layout mid-scroll.
  */
 export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
   const paintRef = useRef<() => void>(() => {})
@@ -34,15 +37,16 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
     let lw = 0
     let H = 0
 
-    const setVh = () => {
-      if (window.innerWidth !== lw || !H) {
-        lw = window.innerWidth
-        H = window.innerHeight
-        d.style.setProperty("--vh", H / 100 + "px")
-      }
+    const setVh = (force = false) => {
+      const nextW = window.innerWidth
+      // Freeze height after first paint; only refresh on real width/orientation changes
+      if (!force && H && Math.abs(nextW - lw) < 2) return
+      lw = nextW
+      H = window.innerHeight
+      d.style.setProperty("--vh", H / 100 + "px")
     }
 
-    setVh()
+    setVh(true)
     w.classList.add("js")
 
     let tm: ReturnType<typeof setTimeout> | undefined
@@ -86,6 +90,9 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
       st.left = "0"
       st.right = "0"
       st.width = "100%"
+      // Always lock pin to frozen H — never height:auto with top/bottom:0,
+      // which resizes when the mobile URL bar shows/hides.
+      st.setProperty("height", H + "px", "important")
       if (g.r.top > 0) {
         st.position = "absolute"
         st.top = "0"
@@ -97,10 +104,8 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
       } else {
         st.position = "fixed"
         st.top = "0"
-        st.bottom = "0"
+        st.bottom = "auto"
       }
-      if (st.position === "fixed") st.setProperty("height", "auto", "important")
-      else st.removeProperty("height")
     }
 
     let lastPH = 0
@@ -114,12 +119,16 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
         }
         return
       }
-      const ph = pn.clientHeight
+      // Use frozen pin height, not live clientHeight (URL bar safe)
+      const ph = H
       if (Math.abs(ph - lastPH) < 2) return
       lastPH = ph
       const cs = getComputedStyle(pn)
       const pb = parseFloat(cs.paddingBottom) || 0
-      const sh = Math.max(320, ph - t.offsetTop - pb - 14)
+      const pt = parseFloat(cs.paddingTop) || 0
+      const head = w.querySelector<HTMLElement>(".range-head")
+      const headH = head ? head.offsetHeight : 0
+      const sh = Math.max(280, ph - pt - pb - headH - 8)
       t.style.height = sh + "px"
       const ts = getComputedStyle(t)
       const ch =
@@ -216,15 +225,25 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
     }
     const onTouchEnd = () => {
       touching = false
-      // Do not schedule snap on touch end
     }
     const onResize = () => {
       setVh()
+      lastPH = 0
       hasX = false
       paint()
     }
+    const onOrient = () => {
+      // Wait a beat for the browser to settle the new viewport
+      window.setTimeout(() => {
+        setVh(true)
+        lastPH = 0
+        hasX = false
+        paint()
+      }, 120)
+    }
     const onLoad = () => {
-      setVh()
+      setVh(true)
+      lastPH = 0
       hasX = false
       paint()
     }
@@ -233,6 +252,7 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
     window.addEventListener("touchend", onTouchEnd, { passive: true })
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("resize", onResize)
+    window.addEventListener("orientationchange", onOrient)
     window.addEventListener("load", onLoad)
 
     paint()
@@ -245,6 +265,7 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
       window.removeEventListener("touchend", onTouchEnd)
       window.removeEventListener("scroll", onScroll)
       window.removeEventListener("resize", onResize)
+      window.removeEventListener("orientationchange", onOrient)
       window.removeEventListener("load", onLoad)
       clearTimeout(tm)
       clearTimeout(snapTimer)

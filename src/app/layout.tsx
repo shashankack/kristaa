@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next"
+import Script from "next/script"
 
 import { LenisProvider } from "@/components/providers/LenisProvider"
 
@@ -22,12 +23,20 @@ export const viewport: Viewport = {
   themeColor: "#5A1228",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 }
+
+/** Freeze --vh before paint so #range / pin heights don't jump after hydration. */
+const VH_BOOT =
+  "try{var h=window.innerHeight;document.documentElement.style.setProperty('--vh',(h/100)+'px')}catch(e){}"
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body>
+        <Script id="vh-boot" strategy="beforeInteractive">
+          {VH_BOOT}
+        </Script>
         <LenisProvider>{children}</LenisProvider>
       </body>
     </html>

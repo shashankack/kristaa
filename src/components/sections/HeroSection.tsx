@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useSyncExternalStore } from "react"
+import { useEffect, useRef } from "react"
 import {
   motion,
   useReducedMotion,
@@ -11,11 +11,6 @@ import {
 const DESKTOP_SRC = "/assets/hero.mp4"
 const MOBILE_SRC = "/assets/hero_m.mp4"
 
-const subscribeNoop = () => () => {}
-const getServerSrc = () => null
-const getClientSrc = () =>
-  window.matchMedia("(max-width:860px)").matches ? MOBILE_SRC : DESKTOP_SRC
-
 const ease = [0.2, 0.7, 0.2, 1] as const
 
 export function HeroSection() {
@@ -23,9 +18,6 @@ export function HeroSection() {
   const bgRef = useRef<HTMLVideoElement>(null)
   const bg2Ref = useRef<HTMLVideoElement>(null)
   const reduce = useReducedMotion()
-
-  const src = useSyncExternalStore(subscribeNoop, getClientSrc, getServerSrc)
-  const mobile = src === MOBILE_SRC
 
   // Non-sticky parallax: as the page scrolls, push the hero media downward
   // so it exits slower than the cream collection panel sliding over it.
@@ -56,15 +48,13 @@ export function HeroSection() {
   )
 
   useEffect(() => {
-    if (!src) return
     ;[bgRef.current, bg2Ref.current].forEach((v) => {
-      if (!v || !v.querySelector("source")) return
+      if (!v) return
       v.muted = true
-      v.load()
       const p = v.play()
       if (p && p.catch) p.catch(() => {})
     })
-  }, [src, mobile])
+  }, [])
 
   return (
     <section className="hero" id="top" ref={sectionRef}>
@@ -79,10 +69,12 @@ export function HeroSection() {
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           aria-hidden="true"
         >
-          {src && <source src={src} type="video/mp4" />}
+          {/* media= avoids SSR/client src swap that shifted the hero on phones */}
+          <source src={MOBILE_SRC} type="video/mp4" media="(max-width:860px)" />
+          <source src={DESKTOP_SRC} type="video/mp4" />
         </video>
         <video
           ref={bg2Ref}
@@ -91,10 +83,10 @@ export function HeroSection() {
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           aria-hidden="true"
         >
-          {mobile && src && <source src={src} type="video/mp4" />}
+          <source src={MOBILE_SRC} type="video/mp4" media="(max-width:860px)" />
         </video>
       </motion.div>
 
