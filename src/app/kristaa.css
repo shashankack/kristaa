@@ -308,8 +308,8 @@ header.hid{transform:translateY(-110%)}
 /* clean video: no red tint */
 .hero::before{display:none !important}
 .hero h1,.hero p{text-shadow:0 1px 14px rgba(0,0,0,.28)}
-/* less empty space after the sizes cards */
-#range{margin-bottom:calc(var(--vh,1vh)*-17) !important}
+/* breathing room after cards finish before #quality */
+#range{margin-bottom:calc(var(--vh,1vh)*10) !important}
 #quality{padding-top:8px !important}
 .hero::before{display:block !important;background:rgba(0,0,0,.24) !important}
 @media (max-width:860px){#range .pin{padding-top:28px !important}}
@@ -779,4 +779,71 @@ html,body,.k2{width:100%;max-width:100%;margin:0;padding:0}
 .nf-center>p{font-size:.9375rem;margin-top:16px}
 .nf-actions{margin-top:28px;gap:12px}
 .nf-links{margin-top:32px}
+}
+
+/* Themed page scrollbar — cream track, maroon thumb */
+html{
+  scrollbar-width:thin;
+  scrollbar-color:#5A1228 #EDE6DC;
+}
+html::-webkit-scrollbar{
+  width:12px;
+  height:12px;
+}
+html::-webkit-scrollbar-track{
+  background:#EDE6DC;
+}
+html::-webkit-scrollbar-thumb{
+  background:#5A1228;
+  border-radius:999px;
+  border:3px solid #EDE6DC;
+}
+html::-webkit-scrollbar-thumb:hover{
+  background:#7A2A42;
+}
+html::-webkit-scrollbar-corner{
+  background:#EDE6DC;
+}
+
+/* Desktop: stretch collection cards to fill the pin (kill cream gap under cards) */
+@media (min-width:861px){
+#range .pin{
+  display:flex !important;
+  flex-direction:column;
+  justify-content:flex-start !important;
+  padding-top:88px !important;
+  padding-bottom:28px !important;
+}
+#range .range-head,
+#range .pin .wrap{
+  flex:0 0 auto;
+  padding-bottom:4px;
+}
+#range .sl{
+  flex:1 1 auto !important;
+  min-height:0;
+  align-items:stretch !important;
+  padding-top:12px !important;
+  padding-bottom:0 !important;
+  display:flex;
+}
+#range .cd{
+  align-self:stretch;
+  min-height:0;
+  height:auto;
+}
+#range .cd .im{
+  align-items:flex-end;
+}
+#range .cd .im img.bt{
+  height:min(420px,calc(var(--vh,1vh)*48));
+}
+}
+
+/* Extra track height so B=0.72 buffer actually scrolls */
+@media (min-width:861px){
+#range{height:calc(var(--vh,1vh)*640) !important}
+}
+@media (max-width:860px){
+#range{height:calc(var(--vh,1vh)*860) !important;margin-bottom:calc(var(--vh,1vh)*14) !important}
 }

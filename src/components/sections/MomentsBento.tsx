@@ -30,8 +30,8 @@ const MOMENTS = [
     label: "On the shelf",
   },
   {
-    src: "cooler.jpg",
-    alt: "KRISTAA bottles on ice",
+    src: "marble_table.png",
+    alt: "KRISTAA bottles on a marble table",
     pos: "50% 50%",
     label: "At the party",
   },

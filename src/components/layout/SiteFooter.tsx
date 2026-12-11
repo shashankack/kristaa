@@ -34,7 +34,7 @@ export function SiteFooter() {
           </nav>
           <div>
             <b>Plant</b>
-            <span>{PLANT_ADDRESS}</span>
+            <span style={{ whiteSpace: "pre-line" }}>{PLANT_ADDRESS}</span>
           </div>
           <div>
             <b>Email</b>

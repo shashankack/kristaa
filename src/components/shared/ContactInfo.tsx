@@ -6,7 +6,7 @@ export function ContactInfo() {
       <b>Email</b>
       <span>{EMAIL}</span>
       <b>Plant</b>
-      <span>{PLANT_ADDRESS}</span>
+      <span style={{ whiteSpace: "pre-line" }}>{PLANT_ADDRESS}</span>
     </div>
   )
 }

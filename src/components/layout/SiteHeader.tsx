@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 
 import { useHideOnScroll } from "@/hooks/useScrollEffects"
 import {
-  DEALERS_LINK,
+  ENQUIRE_LINK,
   LOGO_DARK_BG,
   LOGO_LIGHT_BG,
   NAV_LEFT,
@@ -69,7 +69,7 @@ export function SiteHeader({ variant = "home" }: SiteHeaderProps) {
         </Link>
         <div className="r lk">
           {NAV_RIGHT.map((l) => renderLink(l))}
-          <PillButton href={DEALERS_LINK.href}>{DEALERS_LINK.label}</PillButton>
+          <PillButton href={ENQUIRE_LINK.href}>{ENQUIRE_LINK.label}</PillButton>
         </div>
         <label htmlFor="mn" className="burger">
           <MenuIcon />

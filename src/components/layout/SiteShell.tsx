@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-import { FloatingEnquire } from "./FloatingEnquire"
 import { SiteFooter } from "./SiteFooter"
 import { SiteHeader } from "./SiteHeader"
 
@@ -18,7 +17,6 @@ export function SiteShell({ children, inner = false }: SiteShellProps) {
       <SiteHeader variant={inner ? "inner" : "home"} />
       {children}
       <SiteFooter />
-      <FloatingEnquire />
     </div>
   )
 }

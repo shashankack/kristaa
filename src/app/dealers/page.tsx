@@ -21,6 +21,10 @@ export default function DealersPage() {
         description="Fill in the form and our team will get back to you with price, quantity and delivery details."
       />
 
+      <Suspense fallback={<DealerSection label="Enquiry form" />}>
+        <DealersEnquiry />
+      </Suspense>
+
       <section className="sec">
         <Reveal className="wrap">
           <span className="lab">Why KRISTAA</span>
@@ -59,9 +63,6 @@ export default function DealersPage() {
         </div>
       </section>
 
-      <Suspense fallback={<DealerSection label="Enquiry form" />}>
-        <DealersEnquiry />
-      </Suspense>
       <div style={{ height: 80 }} />
     </SiteShell>
   )

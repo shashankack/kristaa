@@ -9,6 +9,10 @@ import type Lenis from "lenis"
  * Vertical scroll progress drives `.sl` sideways. Track height is long so
  * more vertical scroll is needed for less horizontal travel. Lenis smooths
  * the vertical axis; we lerp scrollLeft for creamier card motion.
+ *
+ * Horizontal travel finishes before the section ends (B < 1) so there is
+ * breathing room before the next section. Snap is desktop-only and soft —
+ * mobile snap fought Lenis and caused exit glitches.
  */
 export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
   const paintRef = useRef<() => void>(() => {})
@@ -45,12 +49,15 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
     let snapTimer: ReturnType<typeof setTimeout> | undefined
     let touching = false
     let snapping = false
-    const A = 0.06
-    const B = 0.94
-    const LERP = 0.08
+    // Finish card travel ~28% early so leftover scroll is buffer before #quality
+    const A = 0.05
+    const B = 0.72
+    const LERP = 0.1
     let currentX = 0
     let hasX = false
     let settling = false
+
+    const isMobile = () => window.innerWidth <= 860
 
     const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3)
     const mapProgress = (p: number) => {
@@ -98,7 +105,7 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
 
     let lastPH = 0
     const fit = () => {
-      if (window.innerWidth > 860) {
+      if (!isMobile()) {
         if (lastPH) {
           lastPH = 0
           t.style.height = ""
@@ -131,7 +138,6 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
         if (settling) settleRaf.current = requestAnimationFrame(tick)
       }
       settleRaf.current = requestAnimationFrame(tick)
-      // Stop settle loop shortly after Lenis stops driving scroll
       window.setTimeout(() => {
         settling = false
       }, 120)
@@ -159,11 +165,13 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
     }
 
     const snap = () => {
-      if (touching || snapping) return
+      // Mobile: no snap — it fights Lenis and glitches when leaving the section
+      if (isMobile() || touching || snapping) return
       const g = geo()
       if (g.tot <= 0 || g.mx <= 0) return
       const s = (g.O - g.r.top) / (g.tot + g.O)
-      if (s <= A * 0.6 || s >= B + 0.02) return
+      // Stay clear of enter/exit zones and the post-card buffer
+      if (s <= A + 0.04 || s >= B - 0.04) return
       const p = prog(g)
       const cs = t.children
       const pl = parseFloat(getComputedStyle(t).paddingLeft) || 0
@@ -186,28 +194,29 @@ export function useRangePin(sectionRef: RefObject<HTMLElement | null>) {
           best = i
         }
       }
-      if (bd < 0.02) return
+      // Soft snap — ignore tiny offsets
+      if (bd < 0.04) return
       snapping = true
       const top = g.top - g.O + (A + ps[best] * (B - A)) * (g.tot + g.O)
       const l = lenisRef.current
-      if (l) l.scrollTo(top, { duration: 1.15, force: true })
+      if (l) l.scrollTo(top, { duration: 0.9, force: true })
       else window.scrollTo({ top, behavior: "smooth" })
       snapTimer = setTimeout(() => {
         snapping = false
-      }, 1000)
+      }, 900)
     }
 
     const onScroll = () => {
       clearTimeout(tm)
-      if (!snapping) tm = setTimeout(snap, 240)
+      if (!snapping && !isMobile()) tm = setTimeout(snap, 320)
     }
     const onTouchStart = () => {
       touching = true
+      clearTimeout(tm)
     }
     const onTouchEnd = () => {
       touching = false
-      clearTimeout(tm)
-      tm = setTimeout(snap, 280)
+      // Do not schedule snap on touch end
     }
     const onResize = () => {
       setVh()
