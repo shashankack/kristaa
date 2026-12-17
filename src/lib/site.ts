@@ -1,7 +1,7 @@
 export const SITE_NAME = "KRISTAA"
 export const SITE_URL = "www.kristaawater.com"
 export const COMPANY = "KGP Beverages"
-export const EMAIL = "info@kristaawater.com"
+export const EMAIL = "support@kristaawater.com"
 export const PLANT_ADDRESS = "KGP BEVERAGES\nKarwar Road, Hubli - 580 024."
 export const TAGLINE = "Clarity in every sip"
 export const COPYRIGHT = "\u00A9 2026 KGP Beverages \u00B7 www.kristaawater.com"
