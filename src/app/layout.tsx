@@ -32,7 +32,7 @@ const VH_BOOT =
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
         <Script id="vh-boot" strategy="beforeInteractive">
           {VH_BOOT}

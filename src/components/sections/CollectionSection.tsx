@@ -80,7 +80,12 @@ export function CollectionSection() {
   )
 
   return (
-    <section className="sec" id="range" ref={ref}>
+    <section
+      className="sec"
+      id="range"
+      ref={ref}
+      data-lenis-prevent-horizontal=""
+    >
       <div className="pin">
         <motion.div
           ref={headRef}

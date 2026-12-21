@@ -263,7 +263,8 @@ header{background:rgba(247,244,238,0);border-color:transparent;color:#F7F4EE;ani
 }
 .hero{animation:none !important;clip-path:none !important}
 #range{position:relative;z-index:1}
-#range.js .sl{animation:none !important;transform:none !important;overflow-x:hidden !important;overflow-y:hidden;width:auto !important;scroll-snap-type:none !important;scroll-behavior:auto !important;will-change:auto}
+#range.js .sl{animation:none !important;transform:none !important;overflow-x:auto !important;overflow-y:hidden;width:auto !important;scroll-snap-type:none !important;scroll-behavior:auto !important;will-change:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;cursor:grab}
+#range.js .sl:active{cursor:grabbing}
 #range .cd .im img.bt{animation:none}
 
 /* pin sized from one stable value (--vh) so it never unpins before the cards finish.
