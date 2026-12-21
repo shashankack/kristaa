@@ -14,6 +14,7 @@ type PillButtonProps = {
   type?: "button" | "submit" | "reset"
   onClick?: MouseEventHandler<HTMLElement>
   icon?: "arrow" | "chat"
+  disabled?: boolean
 }
 
 function PillContent({
@@ -52,6 +53,7 @@ export function PillButton({
   type = "button",
   onClick,
   icon = "arrow",
+  disabled = false,
 }: PillButtonProps) {
   const classes = cn("pillbtn", variant === "lt" && "lt", className)
   const content = <PillContent icon={icon}>{children}</PillContent>
@@ -61,6 +63,7 @@ export function PillButton({
       <button
         className={classes}
         type={type}
+        disabled={disabled}
         onClick={onClick as MouseEventHandler<HTMLButtonElement> | undefined}
       >
         {content}

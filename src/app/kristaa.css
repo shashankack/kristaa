@@ -593,6 +593,9 @@ br.mb{display:inline}.sd{display:none}
 .form [data-slot="textarea"] {
   min-height: 100px !important;
 }
+.form button.pillbtn:disabled{opacity:.7;cursor:wait;transform:none;box-shadow:none}
+.form-status{flex-basis:100%;margin:4px 0 0;font-size:.9375rem}
+.form-status.err{color:#F7F4EE}
 
 /* force hero edge-to-edge: kill shrink leftovers + fill viewport */
 html,body,.k2{width:100%;max-width:100%;margin:0;padding:0}
