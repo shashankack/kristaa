@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   description:
     "KRISTAA packaged drinking water from KGP Beverages, Dharwad, Karnataka. 250 mL, 500 mL and 1 L bottles for homes, shops, hotels and events.",
   icons: {
-    icon: "/assets/favicon.png",
-    apple: "/assets/apple-touch-icon.png",
+    icon: "/favicon.png",
+    apple: "/apple-touch-icon.png",
   },
 }
 
